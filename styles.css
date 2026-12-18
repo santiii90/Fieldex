@@ -1258,3 +1258,8 @@ button .sx { margin: 0 .35em 0 0; } button .sx-ic { width: 1.05em; height: 1.05e
 .nb-sheet .dx-panel { transform: translateY(100%); transition: transform .34s cubic-bezier(.2,.8,.2,1); }
 .nb-sheet.open .dx-panel { transform: none; }
 #view-binder .swatches { margin: 4px 0 10px; }
+
+/* build 65: Santi's script wordmark (logo-mark.svg in headers, logo.svg with tagline on the start screen) */
+.wordmark, .top .wordmark, .dx-top .wordmark { display: inline-block; font-size: 0; letter-spacing: 0; text-shadow: none; background: var(--ink); -webkit-mask: url(logo-mark.svg) no-repeat left center / contain; mask: url(logo-mark.svg) no-repeat left center / contain; aspect-ratio: 292 / 70; height: 26px; }
+.dx-top .wordmark { height: 32px; }
+.wordmark.big { height: auto; width: min(80vw, 340px); aspect-ratio: 292 / 92; background: #fff; -webkit-mask-image: url(logo.svg); mask-image: url(logo.svg); -webkit-mask-position: center; mask-position: center; filter: drop-shadow(0 3px 10px rgba(0,0,0,.35)); }
