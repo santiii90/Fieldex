@@ -1638,28 +1638,18 @@ if (sessionStorage.getItem('started')) $('splash').classList.add('gone');
 if (!inClaude() && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 
-// ---------- your heron photo, already caught ----------
-// Santi's own Great Blue Heron photo is added once as a real card, so the app shows
-// what a caught bird looks like. Deleting it keeps it gone.
-async function addHeronCard() {
+// ---------- everyone starts clean ----------
+// Earlier test builds added an example heron card. Remove it if it's still there.
+(async function removeExampleHeron() {
   try {
-    if (await getPref('heronAdded', false)) return;
     const cards = await allCards();
-    if (!cards.some((c) => c.id === 'heron-example')) {
-      await saveCard({
-        id: 'heron-example', speciesId: 'grbher', photoUrl: 'sample-heron.jpg',
-        takenAt: new Date(2026, 11, 17, 9, 30).getTime(), lat: null, lon: null,
-        placeName: 'Mangrove shoreline, Florida', source: 'upload', sex: null, state: 'FL',
-        createdAt: 0, firstSighting: true
-      });
-    }
-    await setPref('heronAdded', true);
-  } catch (e) { console.warn('Could not add the heron card', e); }
-  await renderCollection();
-  await renderDex();
-  if (!$('view-library').hidden) await renderLibrary();
-}
-addHeronCard();
+    if (!cards.some((c) => c.id === 'heron-example')) return;
+    await deleteCard('heron-example');
+    await renderCollection();
+    await renderDex();
+    if (!$('view-library').hidden) await renderLibrary();
+  } catch (e) { console.warn('Could not remove the example card', e); }
+})();
 
 // A photo that can't be loaded (old cards saved before build 33) shows a clear note instead of a broken image.
 document.addEventListener('error', (e) => {
