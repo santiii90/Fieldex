@@ -1233,3 +1233,28 @@ button .sx { margin: 0 .35em 0 0; } button .sx-ic { width: 1.05em; height: 1.05e
 .bd-panel .primary-button { width: 100%; margin-top: 20px; }
 /* build 63: sightings map state chips */
 .map-states { margin: 0 -20px 12px; }
+
+/* build 64: binders as little books with a colored cover */
+#view-collection .binders { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 16px; padding-top: 4px; }
+#view-collection .binder { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 0; border: 0; background: none; box-shadow: none; font: inherit; color: var(--ink); text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#view-collection .binder:active .bbook { transform: scale(.97); }
+.bbook { position: relative; width: 140px; height: 140px; margin: 0 auto 12px; transition: transform .18s ease; }
+.bb-back { position: absolute; inset: 0 -8px 0 10px; border-radius: 16px 22px 22px 16px; background: var(--dk); }
+.bb-pages { position: absolute; inset: 4px -5px 4px 14px; border-radius: 14px 18px 18px 14px; background: linear-gradient(90deg, #fff 0, #fff 85%, #E9E6DF); box-shadow: inset -2px 0 0 #DDD8CE, inset -4px 0 0 #fff, inset -6px 0 0 #E5E0D6; }
+.bb-cover { position: absolute; inset: 0 4px 0 0; border-radius: 22px 18px 18px 22px; overflow: hidden; background: linear-gradient(155deg, var(--lt), var(--c) 45%, var(--dk)); box-shadow: 0 14px 22px -8px rgba(14,26,43,.35), inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 0 rgba(0,0,0,.12); }
+.bb-cover::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 20px; background: linear-gradient(90deg, rgba(255,255,255,.25), rgba(255,255,255,.05) 60%, rgba(0,0,0,.18)); border-right: 1px solid rgba(0,0,0,.12); }
+.bb-cover::after { content: ''; position: absolute; inset: 0; background: radial-gradient(120% 70% at 30% 0%, rgba(255,255,255,.28), transparent 55%); }
+.bb-tag { position: absolute; right: 16px; bottom: 13px; min-width: 14px; background: #fff; border-radius: 9px; padding: 4px 8px; font-weight: 800; font-size: 12px; color: #0B1220; box-shadow: 0 2px 5px rgba(0,0,0,.2); font-variant-numeric: tabular-nums; }
+#view-collection .binder-name { font-weight: 700; font-size: 16px; letter-spacing: -.2px; line-height: 1.25; max-width: 150px; overflow-wrap: anywhere; }
+.binder-date { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.bb-new { display: grid; place-items: center; width: 136px; height: 140px; margin: 0 auto 12px; box-sizing: border-box; border: 2px dashed #CFCBC2; border-radius: 22px; color: var(--muted); font-size: 40px; font-weight: 300; }
+#view-collection .binder-new .binder-name { color: var(--muted); }
+.swatches { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 4px; }
+.swatch { width: 34px; height: 34px; border-radius: 50%; border: 0; padding: 0; background: linear-gradient(155deg, var(--lt), var(--c)); box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); cursor: pointer; }
+.swatch.on { box-shadow: 0 0 0 2px var(--surface, #fff), 0 0 0 4px #0B1220; }
+.nb-sheet .nb-panel { padding-top: 12px; }
+.nb-preview { display: flex; justify-content: center; margin: 6px 0 18px; }
+.nb-panel .swatches { justify-content: center; margin-bottom: 0; }
+.nb-sheet .dx-panel { transform: translateY(100%); transition: transform .34s cubic-bezier(.2,.8,.2,1); }
+.nb-sheet.open .dx-panel { transform: none; }
+#view-binder .swatches { margin: 4px 0 10px; }

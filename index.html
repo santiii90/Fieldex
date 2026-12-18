@@ -182,12 +182,6 @@
       <div id="sight-list" class="sight-list"></div>
     </div>
     <div id="binders-pane" hidden>
-      <form id="new-binder" class="row">
-        <label for="binder-name" class="sr-only">New binder name</label>
-        <input id="binder-name" type="text" placeholder="New binder, e.g. Everglades trip" maxlength="40">
-        <button type="submit" class="primary-button">Create</button>
-      </form>
-      <p id="binders-empty" class="hint" hidden>Make named binders for your favorite cards.</p>
       <div id="binders" class="binders"></div>
     </div>
   </section>
@@ -222,7 +216,8 @@
       <label for="binder-title" class="sr-only">Binder name</label>
       <input id="binder-title" type="text" maxlength="40">
     </div>
-    <p class="hint">Use the arrows to reorder. The star picks the cover card.</p>
+    <div id="binder-colors" class="swatches" role="radiogroup" aria-label="Cover color"></div>
+    <p class="hint">Use the arrows to reorder.</p>
     <div id="binder-grid" class="grid"></div>
     <p id="binder-empty" class="hint" hidden>This binder is empty. Open any card and choose a binder under "Add to binder".</p>
     <button id="delete-binder" class="link-button danger" type="button">Delete this binder</button>
@@ -366,8 +361,18 @@
     </div>
     <button id="replay-intro" class="link-button" type="button">Show the intro again</button>
     <details class="credits"><summary>Photo credits</summary><ul id="credits-list"></ul></details>
-    <p class="hint center small build">Fieldex · build 63</p>
+    <p class="hint center small build">Fieldex · build 64</p>
   </section>
+<div id="nb-sheet" class="dx-sheet nb-sheet" hidden>
+      <form id="new-binder" class="dx-panel nb-panel" role="dialog" aria-label="New binder">
+        <div class="bd-grab" aria-hidden="true"></div>
+        <div id="nb-preview" class="nb-preview" aria-hidden="true"></div>
+        <label for="binder-name" class="sr-only">Binder name</label>
+        <input id="binder-name" class="dex-search" type="text" placeholder="Name, e.g. Everglades trip" maxlength="40" autocomplete="off">
+        <div id="nb-colors" class="swatches" role="radiogroup" aria-label="Cover color"></div>
+        <button type="submit" class="primary-button">Create binder</button>
+      </form>
+    </div>
 <div id="bd-sheet" class="dx-sheet bd-sheet" hidden>
       <div class="dx-panel bd-panel" role="dialog" aria-label="New badge">
         <div class="bd-grab" aria-hidden="true"></div>

@@ -1339,37 +1339,101 @@ async function renderMap() {
 }
 
 // ---------- binders ----------
+// ---------- binders: little books with a colored cover ----------
+const BINDER_COLORS = [
+  ['green', '#1F9E6B', '#3DC48A', '#13734C', 'Green'],
+  ['blue', '#2A47C9', '#4F6EF0', '#1A2F94', 'Blue'],
+  ['coral', '#E0663F', '#F58A63', '#B04727', 'Coral'],
+  ['teal', '#0E8A94', '#2DB3BC', '#09636B', 'Teal'],
+  ['purple', '#7A4FD6', '#9B78F0', '#5532A6', 'Purple'],
+  ['gold', '#E3A92B', '#F5C858', '#B47F12', 'Gold'],
+  ['pink', '#E05C93', '#F483B0', '#B23D6E', 'Pink'],
+  ['stone', '#D8D5CE', '#F1EFEA', '#B9B5AC', 'Stone']
+];
+const binderColor = (b) => BINDER_COLORS.find((c) => c[0] === (b && b.color))
+  || BINDER_COLORS[[...String((b && b.id) || '')].reduce((n, ch) => n + ch.charCodeAt(0), 0) % (BINDER_COLORS.length - 1)];
+function bookEl(color, badge) {
+  const [, c, lt, dk] = color;
+  const el = document.createElement('div');
+  el.className = 'bbook' + (color[0] === 'stone' ? ' light' : '');
+  el.style.cssText = `--c:${c};--lt:${lt};--dk:${dk}`;
+  el.innerHTML = '<span class="bb-back"></span><span class="bb-pages"></span><span class="bb-cover"></span>';
+  if (badge) { const t = document.createElement('span'); t.className = 'bb-tag'; t.textContent = badge; el.append(t); }
+  return el;
+}
+function swatches(holder, current, onPick) {
+  holder.replaceChildren(...BINDER_COLORS.map((col) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'swatch' + (col[0] === current ? ' on' : '');
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(col[0] === current));
+    b.setAttribute('aria-label', col[4]);
+    b.style.cssText = `--c:${col[1]};--lt:${col[2]}`;
+    b.addEventListener('click', () => onPick(col[0]));
+    return b;
+  }));
+}
+let nbColor = 'green';
+function paintNewBinder() {
+  $('nb-preview').replaceChildren(bookEl(binderColor({ color: nbColor })));
+  swatches($('nb-colors'), nbColor, (c) => { nbColor = c; paintNewBinder(); });
+}
+function openNewBinder() {
+  nbColor = BINDER_COLORS[Math.floor(Math.random() * (BINDER_COLORS.length - 1))][0];
+  $('binder-name').value = '';
+  paintNewBinder();
+  const sh = $('nb-sheet');
+  clearTimeout(sh._t);
+  sh.hidden = false;
+  void sh.offsetWidth;
+  sh.classList.add('open');
+  setTimeout(() => $('binder-name').focus(), 50);
+}
+function closeNewBinder() {
+  const sh = $('nb-sheet');
+  sh.classList.remove('open');
+  clearTimeout(sh._t);
+  sh._t = setTimeout(() => { sh.hidden = true; }, 360);
+}
+$('nb-sheet').addEventListener('click', (e) => { if (e.target === $('nb-sheet')) closeNewBinder(); });
 $('new-binder').addEventListener('submit', async (e) => {
   e.preventDefault();
   const name = $('binder-name').value.trim();
-  if (!name) return;
-  await saveBinder({ id: crypto.randomUUID(), name, cardIds: [], coverId: null, createdAt: Date.now() });
-  $('binder-name').value = '';
+  if (!name) { $('binder-name').focus(); return; }
+  await saveBinder({ id: crypto.randomUUID(), name, color: nbColor, cardIds: [], coverId: null, createdAt: Date.now() });
+  closeNewBinder();
   await renderBinders();
 });
 
+const monthYear = (t) => new Date(t || Date.now()).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 async function renderBinders() {
   const binders = await allBinders();
   const cards = await numbered();
   const byCard = Object.fromEntries(cards.map((c) => [c.id, c]));
-  $('binders-empty').hidden = binders.length > 0;
-  $('binders').replaceChildren(...binders.map((b) => {
+  const items = binders.map((b) => {
+    const ids = b.cardIds.filter((id) => byCard[id]);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'binder';
-    btn.innerHTML = '<div class="binder-cover"></div><div><div class="binder-name"></div><div class="hint"></div></div>';
-    btn.querySelector('.binder-name').textContent = b.name;
-    btn.querySelector('.hint').textContent = plural(b.cardIds.length, 'card');
-    const cover = byCard[b.coverId] || byCard[b.cardIds[0]];
-    if (cover) {
-      const img = document.createElement('img');
-      img.alt = '';
-      img.src = photoSrc(cover);
-      btn.querySelector('.binder-cover').append(img);
-    }
+    btn.append(bookEl(binderColor(b), String(ids.length)));
+    const name = document.createElement('span');
+    name.className = 'binder-name';
+    name.textContent = b.name;
+    const date = document.createElement('span');
+    date.className = 'binder-date';
+    date.textContent = monthYear(b.createdAt);
+    btn.append(name, date);
+    btn.setAttribute('aria-label', `${b.name}, ${plural(ids.length, 'card')}`);
     btn.addEventListener('click', async () => { openBinderId = b.id; await renderBinder(); show('binder'); });
     return btn;
-  }));
+  });
+  const add = document.createElement('button');
+  add.type = 'button';
+  add.className = 'binder binder-new';
+  add.innerHTML = '<span class="bb-new" aria-hidden="true">+</span><span class="binder-name">New binder</span>';
+  add.addEventListener('click', openNewBinder);
+  $('binders').replaceChildren(...items, add);
 }
 
 async function renderBinder() {
@@ -1378,6 +1442,7 @@ async function renderBinder() {
   const cards = await numbered();
   const byCard = Object.fromEntries(cards.map((c) => [c.id, c]));
   $('binder-title').value = b.name;
+  swatches($('binder-colors'), binderColor(b)[0], async (c) => { b.color = c; await saveBinder(b); await renderBinder(); });
   const ids = b.cardIds.filter((id) => byCard[id]);
   $('binder-empty').hidden = ids.length > 0;
   $('binder-grid').replaceChildren(...ids.map((id, i) => {
