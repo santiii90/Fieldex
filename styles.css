@@ -1231,3 +1231,5 @@ button .sx { margin: 0 .35em 0 0; } button .sx-ic { width: 1.05em; height: 1.05e
 .bd-name { margin: 4px 0; font-family: 'Inter Tight', Inter, sans-serif; font-weight: 800; font-size: 26px; letter-spacing: -.4px; }
 .bd-desc { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.4; }
 .bd-panel .primary-button { width: 100%; margin-top: 20px; }
+/* build 63: sightings map state chips */
+.map-states { margin: 0 -20px 12px; }

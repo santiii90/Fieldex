@@ -1,5 +1,6 @@
 import { readExif } from './exif.js';
-import { inFlorida, generalArea, floridaMap, floridaPins } from './florida.js';
+import { inFlorida, generalArea, floridaMap } from './florida.js';
+import { statePins, MAP_STATES } from './state-maps.js';
 import {
   saveCard, deleteCard, allCards, keepData,
   saveBinder, deleteBinder, allBinders, getPref, setPref, memoryOnly } from './store.js';
@@ -134,7 +135,7 @@ function setPane(pane) {
   }
 }
 $('seg-cards').addEventListener('click', () => setPane('cards'));
-$('seg-map').addEventListener('click', async () => { await renderMap(); setPane('map'); });
+$('seg-map').addEventListener('click', async () => { mapState = null; await renderMap(); setPane('map'); });
 $('binder-toggle').addEventListener('click', () => {
   const open = $('binder-panel').hidden;
   $('binder-panel').hidden = !open;
@@ -1285,18 +1286,35 @@ const regionName = (lat, lon) => inNorthCarolina(lat, lon)
   ? (lon < -81.2 ? 'NC Mountains' : lon < -78.6 ? 'NC Piedmont' : lon > -76.1 && lat > 34.9 ? 'Outer Banks, NC' : 'NC Coast')
   : lat < 25.35 && lon > -82.2 && lon < -80.2 ? 'Florida Keys'
   : lat >= 29 && lon < -83.2 ? 'Panhandle' : lat >= 29 ? 'North Florida' : lat >= 27 ? 'Central Florida' : 'South Florida';
+let mapState = null;
+const cardState = (c) => c.state || (inFlorida(c.lat, c.lon) ? 'FL' : inNorthCarolina(c.lat, c.lon) ? 'NC' : null);
 async function renderMap() {
   const cards = await numbered();
-  // The sightings map is Florida's for now.
-  const placed = cards.filter((c) => typeof c.lat === 'number' && typeof c.lon === 'number' && inFlorida(c.lat, c.lon));
+  const located = cards.filter((c) => typeof c.lat === 'number' && typeof c.lon === 'number' && MAP_STATES.includes(cardState(c)));
+  // Show the state you're in (the open book) unless your sightings are all somewhere else.
+  if (!mapState) {
+    const count = (st) => located.filter((c) => cardState(c) === st).length;
+    mapState = MAP_STATES.includes(currentBook) && (count(currentBook) || !located.length) ? currentBook
+      : [...MAP_STATES].sort((x, y) => count(y) - count(x))[0];
+  }
+  $('map-states').replaceChildren(...MAP_STATES.map((st) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip' + (st === mapState ? ' on' : '');
+    b.setAttribute('aria-pressed', String(st === mapState));
+    b.textContent = BOOKS[st];
+    b.addEventListener('click', () => { mapState = st; renderMap(); });
+    return b;
+  }));
+  const placed = located.filter((c) => cardState(c) === mapState);
   const pins = placed.map((c) => {
     const s = speciesOf(c);
     if (s.sensitive) { const g = generalArea(c.lat, c.lon); return { id: c.id, lat: g.lat, lon: g.lon, rough: true, tier: s.tier, name: s.name }; }
     return { id: c.id, lat: c.lat, lon: c.lon, rough: false, tier: s.tier, name: s.name };
   });
-  $('sight-map').innerHTML = floridaPins(pins);
+  $('sight-map').innerHTML = statePins(mapState, BOOKS[mapState], pins);
   $('sight-map').querySelectorAll('[data-card]').forEach((el) => el.addEventListener('click', () => openCard(el.dataset.card)));
-  const missing = cards.length - placed.length;
+  const missing = cards.length - located.length;
   $('map-note').textContent = placed.length ? 'Dashed circles are protected birds, shown only roughly.' : 'Your sightings will appear here as pins.';
   const recent = [...placed].sort((x, y) => y.takenAt - x.takenAt).slice(0, 6);
   $('sight-list').replaceChildren(...recent.map((c) => {
