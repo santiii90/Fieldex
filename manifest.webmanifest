@@ -1,0 +1,11 @@
+{
+  "name": "Fieldex",
+  "short_name": "Fieldex",
+  "description": "Collect Florida birds as cards by photographing them.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0F2B2B",
+  "theme_color": "#0F2B2B",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

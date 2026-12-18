@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4F7FC">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Fieldex</title>
+<meta name="claude:search" content="Fieldex is a US birding app (Florida and North Carolina so far) that turns your own bird photos into collectible cards. Take or upload a photo, crop to the bird, let Claude suggest the species, and reveal a card with a rarity frame. Browse a dex of Florida birds, binders, badges and a field journal. A bird-collecting card game in a clean light blue style.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Inter:wght@400;500;600;700;800;900&family=Inter+Tight:wght@800;900&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-view="library">
+
+<!-- Start screen -->
+<button id="splash" class="splash" type="button" aria-label="Start Fieldex">
+  <img class="splash-photo" src="splash.jpg" alt="" aria-hidden="true">
+  <span class="splash-title">
+    <span class="wordmark big">FIELDEX</span>
+    <span class="splash-sub">Field guides to America's birds</span>
+  </span>
+  <span class="splash-start">Tap to start</span>
+</button>
+
+<!-- First-run screens -->
+<div id="onboard" class="onboard" hidden>
+  <div class="ob-slide" data-step="0">
+    <div class="ob-art"><img class="ob-img" src="ob-cards.jpg?v=47" alt="" aria-hidden="true"></div>
+    <h2>Your birds, as cards.</h2>
+    <p>Every card is a bird you found and photographed yourself. You can't buy one or download one.</p>
+  </div>
+  <div class="ob-slide" data-step="1" hidden>
+    <div class="ob-art"><img class="ob-img" src="ob-camera.jpg?v=47" alt="" aria-hidden="true"></div>
+    <h2>Your photo becomes the card.</h2>
+    <p>Take a photo with Fieldex, or upload one from your phone that still has its date and location. It must be taken in a state Fieldex has ready: Florida or North Carolina for now.</p>
+  </div>
+  <div class="ob-slide" data-step="2" hidden>
+    <div class="ob-art"><img class="ob-img" src="ob-pin.jpg?v=47" alt="" aria-hidden="true"></div>
+    <h2>Fieldex needs your location.</h2>
+    <p>It's used only to prove where you saw the bird, and it stays on your phone. Rare and protected birds only ever show a general area.</p>
+  </div>
+  <div class="ob-dots" aria-hidden="true"><span class="on"></span><span></span><span></span></div>
+  <button id="ob-next" class="primary-button wide" type="button">Next</button>
+  <button id="ob-skip" class="link-button" type="button">Skip</button>
+</div>
+
+<!-- Card reveal: your photo develops into a card -->
+<div id="reveal" class="reveal-screen" hidden>
+  <p id="reveal-banner" class="reveal-banner"><span id="reveal-kicker"></span><b id="reveal-title"></b></p>
+  <button id="reveal-card" class="reveal-card" type="button" aria-label="Your new card">
+    <span id="reveal-front" class="rv-stage"></span>
+  </button>
+  <div id="reveal-after" class="reveal-after" hidden>
+    <p id="reveal-line" class="reveal-line"></p>
+    <button id="reveal-done" class="primary-button wide" type="button">See my card</button>
+  </div>
+</div>
+
+<!-- Choose cards for the display case -->
+<div id="case-pick" class="case-pick" hidden>
+  <div class="cp-sheet">
+    <div class="cp-head"><h2>Display case</h2><button id="case-done" class="primary-button" type="button">Done</button></div>
+    <p class="hint">Tap up to 6 cards, in the order you want them on the shelves.</p>
+    <div id="case-grid" class="grid cp-grid"></div>
+  </div>
+</div>
+
+<header class="top">
+  <span class="wordmark">FIELDEX</span>
+  <span id="count" class="counter" aria-label="Species photographed">0</span>
+</header>
+
+<main>
+  <!-- Library: one shelf of state field guides, A to Z -->
+  <section id="view-library" class="view">
+    <div class="dx-top">
+      <span class="wordmark">FIELDEX</span>
+      <span class="dx-ring" aria-label="Birds photographed"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="ring-bg"/><circle id="lib-ring-fg" cx="22" cy="22" r="19" class="ring-fg"/></svg><b id="lib-got">0</b></span>
+    </div>
+    <div class="lib-h1">
+      <h1>Library</h1>
+      <button id="lib-prev" class="dx-icon" type="button" aria-label="Previous book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button id="lib-next" class="dx-icon" type="button" aria-label="Next book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    </div>
+    <p class="lib-sub">50 states · Florida and North Carolina are ready</p>
+    <div class="lib-shelf"><div id="lib-strip" class="lib-strip"></div></div>
+    <div class="lib-info">
+      <div><b id="lib-name">Florida</b><span id="lib-tag" class="lib-tag"></span><p id="lib-meta"></p></div>
+      <button id="lib-open" class="lib-open" type="button">Open</button>
+    </div>
+  </section>
+  <!-- Dex: every species, greyed out until caught -->
+  <section id="view-dex" class="view" hidden>
+    <div class="dx-top">
+      <button id="dx-lib" class="dx-icon dx-back" type="button" aria-label="Back to the library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <span id="dx-book" class="dx-book">Florida</span>
+      <button id="dx-more" class="dx-icon" type="button" aria-label="Search, order and families">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+      </button>
+      <span class="dx-ring" aria-label="Birds photographed"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="ring-bg"/><circle id="dx-ring-fg" cx="22" cy="22" r="19" class="ring-fg"/></svg><b id="hero-got">0</b></span>
+    </div>
+    <div id="dx-cover" class="dx-cover"></div>
+    <div class="dx-bar"><span id="hero-bar"></span></div>
+    <div class="chips dx-chips" role="group" aria-label="Show">
+      <button type="button" class="chip on" data-dex="all" aria-pressed="true">All <span id="hero-all">242</span></button>
+      <button type="button" class="chip" data-dex="caught" aria-pressed="false">Caught</button>
+      <button type="button" class="chip" data-dex="missing" aria-pressed="false">Not seen</button>
+      <button type="button" class="chip" data-dex="local" aria-pressed="false">Locals</button>
+    </div>
+    <p id="dex-count" class="hint dx-count"></p>
+    <p id="hero-sub" hidden></p>
+    <!-- Search, order and families: tucked behind the magnifier -->
+    <div id="dx-sheet" class="dx-sheet" hidden>
+      <div class="dx-panel" role="dialog" aria-label="Search and options">
+        <label for="dex-search" class="sr-only">Search the dex</label>
+        <input id="dex-search" class="dex-search" type="search" placeholder="Search birds" autocomplete="off">
+        <p class="dx-label">Main colors</p>
+        <div id="dx-colors" class="cc-row" role="group" aria-label="Main colors"></div>
+        <p class="dx-label">View</p>
+        <div class="segmented" role="group" aria-label="View">
+          <button type="button" id="dex-seg-birds" class="on" aria-pressed="true">All birds</button>
+          <button type="button" id="dex-seg-fams" aria-pressed="false">Families</button>
+        </div>
+        <p class="dx-label">Birds</p>
+        <div class="segmented" role="group" aria-label="Birds">
+          <button type="button" data-dex-alt="all" class="on">Everyone</button>
+          <button type="button" data-dex-alt="local">Locals</button>
+          <button type="button" data-dex-alt="seasonal">Seasonal</button>
+        </div>
+        <p class="dx-label">Order</p>
+        <label class="sort-pill dx-sort"><span class="sr-only">Order</span>
+          <select id="dex-sort">
+            <option value="family">Field guide order</option><option value="az">A to Z</option><option value="rarity">Rarest first</option>
+          </select>
+        </label>
+        <button id="dx-done" class="primary-button" type="button">Done</button>
+      </div>
+    </div>
+    <div id="fam-head" class="fam-head" hidden>
+      <button id="fam-back" class="link-button" type="button">‹ Families</button>
+      <h2 id="fam-title"></h2>
+      <p id="fam-sub" class="hint"></p>
+    </div>
+    <div id="dex" class="dex"></div>
+  </section>
+
+  <!-- Collection: every card -->
+  <section id="view-collection" class="view" hidden>
+    <h1 class="screen-title">My cards</h1>
+    <div class="segmented" role="group" aria-label="Show">
+      <button type="button" id="seg-cards" class="on" aria-pressed="true">All cards</button>
+      <button type="button" id="seg-binders" aria-pressed="false">Binders</button>
+      <button type="button" id="seg-map" aria-pressed="false">Map</button>
+    </div>
+    <div id="cards-pane">
+    <div class="toolbar slim">
+      <select id="f-tier" hidden><option value="">All</option></select>
+      <p id="cards-count" class="hint toolbar-count"></p>
+      <label id="f-sort-wrap" class="sort-pill"><span class="sr-only">Sort</span>
+        <select id="f-sort">
+          <option value="new">Newest first</option><option value="old">Oldest first</option><option value="name">Name A–Z</option><option value="rarity">Rarest first</option>
+        </select>
+      </label>
+      <button id="cards-view" class="view-toggle" type="button" aria-label="Show as grid"></button>
+    </div>
+    <div id="empty" class="empty-box" hidden>
+      <p class="empty-title">No cards yet</p>
+      <p class="hint">Photograph a bird to make your first card.</p>
+    </div>
+    <div id="deck" class="deck"></div>
+    <div id="deck-dots" class="deck-dots" aria-hidden="true"></div>
+    <div id="grid" class="grid" hidden></div>
+    </div>
+    <div id="map-pane" hidden>
+      <div id="sight-map" class="sight-map"></div>
+      <p id="map-note" class="hint small"></p>
+      <div id="sight-list" class="sight-list"></div>
+    </div>
+    <div id="binders-pane" hidden>
+      <form id="new-binder" class="row">
+        <label for="binder-name" class="sr-only">New binder name</label>
+        <input id="binder-name" type="text" placeholder="New binder, e.g. Everglades trip" maxlength="40">
+        <button type="submit" class="primary-button">Create</button>
+      </form>
+      <p id="binders-empty" class="hint" hidden>Make named binders for your favorite cards.</p>
+      <div id="binders" class="binders"></div>
+    </div>
+  </section>
+
+  <!-- One species -->
+  <section id="view-species" class="view" hidden>
+    <button class="link-button back" type="button">‹ Back</button>
+    <div id="sp-hero" class="sp-hero" hidden></div>
+    <div class="sp-title">
+      <div class="sheet-head"><h2 id="sp-name"></h2><span id="sp-tier" class="tier-badge"></span></div>
+      <p id="sp-sci" class="sci"></p>
+      <a id="sp-hear" class="hear-pill" target="_blank" rel="noopener"><span aria-hidden="true">▶</span> Hear its song</a>
+      <p id="sp-info" class="hint"></p>
+    </div>
+    <div class="sheet">
+      <p class="eyebrow">Where and when</p>
+      <p id="sp-when" class="strong"></p>
+      <p id="sp-where" class="hint"></p>
+    </div>
+    <div id="sp-look-box" class="sheet" hidden>
+      <p class="eyebrow">Looks like</p>
+      <div id="sp-look"></div>
+    </div>
+    <p id="sp-cards-label" class="eyebrow sp-cards-label">Your cards</p>
+    <div id="sp-grid" class="grid"></div>
+  </section>
+
+  <!-- One binder -->
+  <section id="view-binder" class="view" hidden>
+    <button class="link-button back" type="button">‹ Back</button>
+    <div class="row">
+      <label for="binder-title" class="sr-only">Binder name</label>
+      <input id="binder-title" type="text" maxlength="40">
+    </div>
+    <p class="hint">Use the arrows to reorder. The star picks the cover card.</p>
+    <div id="binder-grid" class="grid"></div>
+    <p id="binder-empty" class="hint" hidden>This binder is empty. Open any card and choose a binder under "Add to binder".</p>
+    <button id="delete-binder" class="link-button danger" type="button">Delete this binder</button>
+  </section>
+
+  <!-- Add a photo -->
+  <section id="view-add" class="view" hidden>
+    <div class="catch-hero">
+      <img class="catch-art catch-photo" src="catch.jpg" alt="" aria-hidden="true">
+      <h1 class="catch-title">Spotted a bird?</h1>
+      <p class="catch-sub">Take a photo, or pick one from your phone. Fieldex turns it into a card.</p>
+    <div class="choices">
+      <label class="primary-button wide light">
+        <input id="camera" type="file" accept="image/*" capture="environment" hidden>
+        Take photo
+      </label>
+      <label class="secondary-button wide">
+        <input id="upload" type="file" accept="image/jpeg,image/*" hidden>
+        From your photos
+      </label>
+    </div>
+    </div>
+    <div id="add-error" class="error" role="alert" hidden>
+      <p id="add-error-text" class="error-title"></p>
+      <ul id="add-error-help" class="error-help"></ul>
+    </div>
+
+    <div id="crop" hidden>
+      <p class="label">Zoom in on the bird</p>
+      <div id="crop-box" class="crop-box"><img id="crop-img" alt="Your photo, drag to move it"></div>
+      <label for="crop-zoom" class="hint small">Zoom</label>
+      <input id="crop-zoom" type="range" min="1" max="4" step="0.01" value="1">
+      <p id="photo-info" class="hint"></p>
+      <button id="crop-done" class="primary-button wide" type="button">Use this</button>
+    </div>
+
+    <div id="pick" hidden>
+      <img id="preview" class="preview" alt="Your cropped photo">
+      <div id="id-box" class="sheet" hidden>
+        <p class="eyebrow">Photo ID</p>
+        <p id="id-status" class="strong" role="status"></p>
+        <div id="id-matches" class="id-matches"></div>
+        <p id="id-note" class="hint small"></p>
+      </div>
+      <label for="search" class="label">Or find it yourself</label>
+      <input id="search" type="search" placeholder="Search birds" autocomplete="off">
+      <ul id="results" class="results"></ul>
+    </div>
+
+    <div id="sex" class="sheet" hidden>
+      <p id="sex-text" class="strong">Male or female?</p>
+      <p class="hint small">In this bird, males and females look different, so your card will show which one you found.</p>
+      <p id="sex-guess" class="hint small" hidden></p>
+      <div class="sex-choices">
+        <button id="sex-male" class="secondary-button" type="button" data-sex="male"><span class="sx"><svg class="sx-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="14" r="6"/><path d="M14.5 9.5L20 4M14.5 4H20V9.5"/></svg></span>Male</button>
+        <button id="sex-female" class="secondary-button" type="button" data-sex="female"><span class="sx"><svg class="sx-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M12 15v7M8.5 18.5h7"/></svg></span>Female</button>
+      </div>
+      <button id="sex-unknown" class="link-button" type="button" data-sex="unknown">Can't tell</button>
+    </div>
+
+    <div id="dupe" class="sheet" hidden>
+      <p id="dupe-text" class="strong"></p>
+      <div class="dupe-compare">
+        <figure><img id="dupe-old" alt=""><figcaption>Your favorite</figcaption></figure>
+        <figure><img id="dupe-new" alt=""><figcaption>New photo</figcaption></figure>
+      </div>
+      <div class="card-actions">
+        <button id="dupe-discard" class="secondary-button" type="button">Discard</button>
+        <button id="dupe-keep" class="primary-button" type="button">Keep it</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Cards of one species, swipeable, with details -->
+  <section id="view-card" class="view" hidden>
+    <button class="link-button back" type="button">‹ Back</button>
+    <div id="carousel" class="carousel"></div>
+    <div id="card-nav" class="card-nav" hidden>
+      <button id="card-prev" type="button" aria-label="Previous card">‹</button>
+      <div id="dots" class="dots"></div>
+      <button id="card-next" type="button" aria-label="Next card">›</button>
+    </div>
+    <p class="flip-hint">Swipe the card sideways to turn it over</p>
+    <div class="icon-actions">
+      <button id="favourite" type="button"><span aria-hidden="true">♡</span><span class="ia-label">Favorite</span></button>
+      <button id="binder-toggle" type="button" aria-expanded="false"><svg class="ia-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M12 9v6M9 12h6"/></svg><span class="ia-label">Binder</span></button>
+      <button id="to-species" type="button"><svg class="ia-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5c3-1.5 5.5-1.5 8 0v14c-2.5-1.5-5-1.5-8 0z M12 5.5c2.5-1.5 5-1.5 8 0v14c-3-1.5-5.5-1.5-8 0"/></svg><span class="ia-label">Bird page</span></button>
+      <button id="delete" type="button" class="danger"><svg class="ia-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg><span class="ia-label">Delete</span></button>
+    </div>
+    <div id="binder-panel" class="sheet" hidden>
+      <div id="binder-choices" class="chips wrap"></div>
+    </div>
+  </section>
+  <!-- Profile -->
+  <section id="view-profile" class="view" hidden>
+    <h1 class="screen-title">Profile</h1>
+    <div class="cab">
+      <div class="cab-inside">
+        <div class="cab-led"></div><div class="cab-spot"></div>
+        <div id="case-shelves"></div>
+      </div>
+      <div class="cab-glass"></div>
+      <div class="cab-plate">My collection</div>
+    </div>
+    <div class="cab-edit"><span id="case-note">Your favorite cards</span><button id="case-edit" class="link-button" type="button">Rearrange</button></div>
+    <div class="pf-hero">
+      <div id="pf-fan" class="pf-fan" aria-hidden="true" hidden></div>
+      <div class="pf-main">
+        <p class="pf-k">Birds found</p>
+        <p class="pf-big"><span id="st-species"></span><span class="pf-of"> / <span id="st-total"></span></span></p>
+        <div class="progress" aria-hidden="true"><span id="st-bar"></span></div>
+        <p id="st-left" class="pf-left"></p>
+      </div>
+    </div>
+    <div class="pf-stats">
+      <div><span id="st-cards" class="pf-n"></span><span class="pf-l">cards</span></div>
+      <div><span id="st-rare" class="pf-n"></span><span class="pf-l">rare or better</span></div>
+      <div><span id="st-badges" class="pf-n"></span><span class="pf-l">badges</span></div>
+    </div>
+
+    <h2 class="section-title">Badges <span id="badge-count" class="count-note"></span></h2>
+    <div id="badges" class="badges"></div>
+
+    <h2 class="section-title">Recent sightings</h2>
+    <div id="journal" class="pf-recent"></div>
+    <p id="journal-empty" class="hint" hidden>Your sightings will show up here.</p>
+
+    <h2 class="section-title">Settings</h2>
+    <div class="set-row"><span>Sound effects</span><button id="sound-toggle" class="switch" type="button" role="switch" aria-checked="true"><i></i></button></div>
+    <h2 class="section-title">Your data</h2>
+    <div class="sheet">
+      <p class="hint">Cards live only on this phone. Save a backup now and then.</p>
+      <div class="card-actions">
+        <button id="backup" class="primary-button" type="button">Save a backup</button>
+        <label class="secondary-button">
+          <input id="restore" type="file" accept="application/json,.json" hidden>
+          Restore
+        </label>
+      </div>
+      <p id="backup-msg" class="hint small" role="status"></p>
+    </div>
+    <button id="replay-intro" class="link-button" type="button">Show the intro again</button>
+    <details class="credits"><summary>Photo credits</summary><ul id="credits-list"></ul></details>
+    <p class="hint center small build">Fieldex · build 60</p>
+  </section>
+<div id="bd-sheet" class="dx-sheet bd-sheet" hidden>
+      <div class="dx-panel bd-panel" role="dialog" aria-label="New badge">
+        <div class="bd-grab" aria-hidden="true"></div>
+        <div class="bd-row"><img id="bd-img" class="bd-img" alt=""><div><p class="bd-kicker">New badge</p><h2 id="bd-name" class="bd-name"></h2><p id="bd-desc" class="bd-desc"></p></div></div>
+        <button id="bd-ok" class="primary-button" type="button">Nice!</button>
+      </div>
+    </div>
+</main>
+
+<nav class="tabs" aria-label="Main">
+  <button type="button" data-view="library" aria-label="Library" class="tab active">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z M5 17a3 3 0 0 1 3-3h11"/></svg>
+    <span>Library</span>
+  </button>
+  <button type="button" data-view="collection" aria-label="My cards" class="tab">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="11" height="15" rx="2"/><path d="M18 7v12a2 2 0 0 1-2 2H8"/></svg>
+    <span>My cards</span>
+  </button>
+  <button type="button" data-view="add" aria-label="Catch" class="tab camera">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+    <span>Catch</span>
+  </button>
+  <button type="button" data-view="profile" aria-label="Profile" class="tab">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>
+    <span>Profile</span>
+  </button>
+</nav>
+
+<!-- Yes/no dialog -->
+<div id="ask" class="ask" hidden>
+  <div class="ask-box" role="dialog" aria-modal="true" aria-labelledby="ask-text">
+    <p id="ask-text"></p>
+    <div class="card-actions">
+      <button id="ask-no" class="secondary-button" type="button">Cancel</button>
+      <button id="ask-yes" class="primary-button" type="button">Yes</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
