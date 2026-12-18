@@ -173,6 +173,8 @@ function fail(message, help = []) {
   $('add-error').hidden = false;
   step(null);
   pending = null;
+  $('add-status').hidden = true;
+  $('add-error').scrollIntoView({ block: 'center', behavior: 'smooth' });
   $('add-error').scrollIntoView({ block: 'nearest' });
 }
 
@@ -192,6 +194,17 @@ function currentPosition() {
 async function handlePhoto(file, source) {
   $('add-error').hidden = true;
   if (!file) return;
+  $('add-status').hidden = false;
+  try { await readPhoto(file, source); } catch (e) {
+    console.warn('Photo could not be read', e);
+    fail('Fieldex couldn\'t open this photo.', [
+      /hei[cf]/i.test(file.type + file.name) ? 'This looks like a HEIC photo, which this browser can\'t open. On a Mac, open it in Photos and use File › Export › Export 1 Photo as JPEG (keep "Location" ticked), then upload that.' : 'Try the original photo from your camera roll, saved as a JPEG.',
+      takePhotoInstead
+    ]);
+  } finally { $('add-status').hidden = true; $('camera').value = ''; $('upload').value = ''; }
+}
+
+async function readPhoto(file, source) {
   let takenAt, lat, lon;
 
   if (source === 'camera') {
@@ -207,6 +220,7 @@ async function handlePhoto(file, source) {
       ]);
     }
   } else {
+    if (/hei[cf]/i.test(file.type + file.name)) throw new Error('heic');
     const info = readExif(await file.arrayBuffer());
     if (!info.date && info.lat == null) {
       return fail('This photo has no saved date or location, so it can\'t become a card.', [
@@ -346,7 +360,7 @@ async function identify(photo) {
   const sample = await claudeUse('sample');
   let canImage = false;
   try { canImage = !!(sample && (await sample.limits()).images); } catch (e) { canImage = false; }
-  if (!canImage) { box.hidden = true; return; }
+  if (!canImage) return identifyHere(photo, run);
   box.hidden = false;
   $('id-status').textContent = 'Identifying your bird…';
   $('id-matches').replaceChildren();
@@ -377,6 +391,42 @@ async function identify(photo) {
     if (run !== idRun) return;
     $('id-status').textContent = e && e.code === 'rate_limited' ? 'Photo ID is busy right now. Pick from the list below.' : 'Photo ID isn\'t available right now. Pick from the list below.';
   }
+}
+
+// On the live app: a bird ID model that runs on the phone itself (no account, nothing uploaded).
+function matchButton(s, label, sex) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'id-match';
+  b.innerHTML = '<span class="r-name"></span><span class="id-conf"></span>';
+  b.querySelector('.r-name').textContent = s.name;
+  b.querySelector('.id-conf').textContent = label;
+  b.addEventListener('click', () => chooseSpecies(s, sex));
+  return b;
+}
+async function identifyHere(photo, run) {
+  const box = $('id-box');
+  box.hidden = false;
+  $('id-matches').replaceChildren();
+  $('id-note').textContent = '';
+  $('id-status').textContent = 'Identifying your bird…';
+  const slow = setTimeout(() => { if (run === idRun) $('id-note').textContent = 'The first time takes a little longer while Fieldex gets its bird guide ready.'; }, 2500);
+  try {
+    const { identifyOnDevice } = await import('./bird-id.js');
+    const allowed = new Set(SPECIES.map((s) => s.id));
+    const all = await identifyOnDevice(photo, allowed);
+    if (run !== idRun) return;
+    const top = all.filter((m) => m.score >= 0.02).slice(0, 3);
+    const where = BOOKS[(pending && pending.state) || currentBook];
+    $('id-status').textContent = top.length ? 'Is it one of these?' : `Not sure which ${where} bird this is. Search below.`;
+    $('id-note').textContent = top.length ? 'Suggested by Fieldex\'s on-phone bird ID. Check it before you pick.' : 'Try cropping closer to the bird, or search by name.';
+    $('id-matches').replaceChildren(...top.map((m) => matchButton(byId[m.id], `${Math.max(1, Math.round(m.score * 100))}% match`)));
+  } catch (e) {
+    console.warn('On-device bird ID failed', e);
+    if (run !== idRun) return;
+    $('id-status').textContent = 'Photo ID couldn\'t start on this device. Pick from the list below.';
+    $('id-note').textContent = '';
+  } finally { clearTimeout(slow); }
 }
 
 // ----- name the bird -----
