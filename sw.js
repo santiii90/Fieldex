@@ -1,6 +1,6 @@
 // Keeps the app working with no signal: serves the app's own files from the phone.
-const CACHE = 'fieldex-v21';
-const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'exif.js', 'florida.js', 'store.js', 'species.js', 'family-photos.js', 'colors.js', 'rangemap.js', 'state-maps.js', 'ranges-fl.js', 'ranges-nc.js', 'manifest.webmanifest', 'icon.svg', 'logo.svg', 'logo-mark.svg', 'splash.jpg', 'catch.jpg', 'ob-cards.jpg', 'ob-camera.jpg', 'ob-pin.jpg', 'badges/first-catch.jpg', 'badges/road-trip.jpg'];
+const CACHE = 'fieldex-v22';
+const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'exif.js', 'florida.js', 'store.js', 'species.js', 'family-photos.js', 'colors.js', 'rangemap.js', 'state-maps.js', 'ranges-fl.js', 'ranges-nc.js', 'manifest.webmanifest', 'icon.svg', 'sil.js', 'bird-id.js', 'logo.svg', 'logo-mark.svg', 'splash.jpg', 'catch.jpg', 'ob-cards.jpg', 'ob-camera.jpg', 'ob-pin.jpg', 'badges/first-catch.jpg', 'badges/road-trip.jpg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));

@@ -1,6 +1,7 @@
 import { readExif } from './exif.js';
 import { inFlorida, generalArea, floridaMap } from './florida.js';
 import { statePins, MAP_STATES } from './state-maps.js';
+import { SIL, SIL_CREDITS } from './sil.js';
 import {
   saveCard, deleteCard, allCards, keepData,
   saveBinder, deleteBinder, allBinders, getPref, setPref, memoryOnly } from './store.js';
@@ -145,7 +146,13 @@ $('seg-binders').addEventListener('click', async () => { await renderBinders(); 
 
 // ---------- adding a photo: choose, check, crop, name, keep, reveal ----------
 const steps = ['crop', 'pick', 'sex', 'dupe'];
-function step(name) { for (const s of steps) $(s).hidden = s !== name; }
+function step(name) {
+  for (const s of steps) $(s).hidden = s !== name;
+  // Once a photo is on its way to becoming a card, the "Spotted a bird?" panel steps aside.
+  document.querySelector('#view-add .catch-hero').hidden = !!name;
+  $('add-restart').hidden = !name;
+  if (name) window.scrollTo(0, 0);
+}
 
 function resetAdd() {
   pending = null;
@@ -500,6 +507,7 @@ async function checkRepeat() {
   $('dupe').scrollIntoView({ block: 'start' });
 }
 $('dupe-keep').addEventListener('click', () => makeCard());
+$('add-restart').addEventListener('click', () => { resetAdd(); window.scrollTo(0, 0); });
 $('dupe-discard').addEventListener('click', () => { resetAdd(); window.scrollTo(0, 0); });
 
 // ----- save, then reveal -----
@@ -1203,7 +1211,13 @@ async function renderDex() {
         b.querySelector('.slot-pic').append(copies);
       }
     } else {
-      b.querySelector('.slot-pic').insertAdjacentHTML('beforeend', SILHOUETTE);
+      if (SIL[s.id]) {
+        const sil = document.createElement('span');
+        sil.className = 'silhouette sil-shape';
+        sil.setAttribute('aria-hidden', 'true');
+        sil.style.setProperty('--sil', `url(sil/${SIL[s.id]}.svg)`);
+        b.querySelector('.slot-pic').append(sil);
+      } else b.querySelector('.slot-pic').insertAdjacentHTML('beforeend', SILHOUETTE);
     }
     b.addEventListener('click', async () => {
       if (face) { await openCard(face.id); return; }
@@ -1824,3 +1838,10 @@ $('credits-list').replaceChildren(...Object.entries(FAMILY_PHOTO).map(([g, c]) =
   li.append(`${c.bird} (${g}): `, who, c.url ? ` · ${c.license}` : '');
   return li;
 }));
+
+// Silhouette credits (PhyloPic). CC BY artists by name; public domain ones counted.
+{
+  const cc = SIL_CREDITS.filter((c) => c.lic === 'CC BY').map((c) => c.by);
+  const pd = SIL_CREDITS.length - cc.length;
+  $('sil-credits').textContent = `Bird silhouettes from PhyloPic (phylopic.org). CC BY 3.0/4.0: ${cc.join('; ')}. Public domain: ${pd} more artists.`;
+}
