@@ -1615,6 +1615,38 @@ async function openCasePicker() {
   $('case-pick').hidden = false;
 }
 $('case-edit').addEventListener('click', openCasePicker);
+
+// ---------- add cards to a binder ----------
+let binderPick = [];
+async function openBinderPicker() {
+  const b = (await allBinders()).find((x) => x.id === openBinderId);
+  if (!b) return;
+  const cards = await numbered();
+  binderPick = b.cardIds.filter((id) => cards.some((c) => c.id === id));
+  $('bp-hint').textContent = cards.length ? 'Tap the cards you want in this binder. Tap again to take one out.' : 'You have no cards yet. Catch a bird first, then add it here.';
+  const draw = () => {
+    $('bp-grid').replaceChildren(...cards.map((c) => {
+      const el = cardElement(c, { onClick: () => {
+        const k = binderPick.indexOf(c.id);
+        if (k >= 0) binderPick.splice(k, 1); else binderPick.push(c.id);
+        fx.tap(); draw();
+      } });
+      if (binderPick.includes(c.id)) { el.classList.add('picked'); el.dataset.pos = '✓'; }
+      return el;
+    }));
+  };
+  draw();
+  $('bp-pick').hidden = false;
+}
+$('binder-add').addEventListener('click', openBinderPicker);
+$('bp-pick').addEventListener('click', (e) => { if (e.target === $('bp-pick')) $('bp-pick').hidden = true; });
+$('bp-done').addEventListener('click', async () => {
+  const b = (await allBinders()).find((x) => x.id === openBinderId);
+  if (b) { b.cardIds = binderPick.slice(); await saveBinder(b); }
+  $('bp-pick').hidden = true;
+  await renderBinder();
+  await renderBinders();
+});
 $('case-done').addEventListener('click', async () => {
   await setPref('caseCards', casePick.slice(0, 6));
   $('case-pick').hidden = true;

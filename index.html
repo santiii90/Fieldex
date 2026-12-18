@@ -68,6 +68,15 @@
   </div>
 </div>
 
+<!-- Choose cards for a binder -->
+<div id="bp-pick" class="case-pick" hidden>
+  <div class="cp-sheet">
+    <div class="cp-head"><h2>Add cards</h2><button id="bp-done" class="primary-button" type="button">Done</button></div>
+    <p id="bp-hint" class="hint">Tap the cards you want in this binder.</p>
+    <div id="bp-grid" class="grid cp-grid"></div>
+  </div>
+</div>
+
 <header class="top">
   <span class="wordmark" role="img" aria-label="Fieldex"></span>
   <span id="count" class="counter" aria-label="Species photographed">0</span>
@@ -218,7 +227,8 @@
     <div id="binder-colors" class="swatches" role="radiogroup" aria-label="Cover color"></div>
     <p class="hint">Use the arrows to reorder.</p>
     <div id="binder-grid" class="grid"></div>
-    <p id="binder-empty" class="hint" hidden>This binder is empty. Open any card and choose a binder under "Add to binder".</p>
+    <button id="binder-add" class="primary-button wide" type="button">+ Add cards</button>
+    <p id="binder-empty" class="hint" hidden>This binder is empty. Tap "Add cards" to put some in.</p>
     <button id="delete-binder" class="link-button danger" type="button">Delete this binder</button>
   </section>
 
@@ -362,7 +372,7 @@
     </div>
     <button id="replay-intro" class="link-button" type="button">Show the intro again</button>
     <details class="credits"><summary>Photo credits</summary><ul id="credits-list"></ul><p class="hint small" id="sil-credits"></p><p class="hint small">Bird ID runs on your phone using Google's AIY Birds V1 model and MediaPipe (both Apache 2.0).</p></details>
-    <p class="hint center small build">Fieldex · build 70</p>
+    <p class="hint center small build">Fieldex · build 71</p>
   </section>
 <div id="nb-sheet" class="dx-sheet nb-sheet" hidden>
       <form id="new-binder" class="dx-panel nb-panel" role="dialog" aria-label="New binder">

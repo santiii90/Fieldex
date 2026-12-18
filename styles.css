@@ -1278,3 +1278,4 @@ button .sx { margin: 0 .35em 0 0; } button .sx-ic { width: 1.05em; height: 1.05e
   linear-gradient(#fff, #fff) padding-box,
   var(--bk-frame) border-box; }
 .card-back::before { content: ''; position: absolute; inset: 6px; border: 1px solid var(--bk-line); border-radius: 15px; pointer-events: none; }
+#view-binder #binder-add { margin: 6px 0 14px; }
