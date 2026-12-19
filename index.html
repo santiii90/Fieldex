@@ -201,7 +201,16 @@
     <div class="sp-title">
       <div class="sheet-head"><h2 id="sp-name"></h2><span id="sp-tier" class="tier-badge"></span></div>
       <p id="sp-sci" class="sci"></p>
-      <a id="sp-hear" class="hear-pill" target="_blank" rel="noopener"><span aria-hidden="true">▶</span> Hear its song</a>
+      <a id="sp-hear" class="hear-pill" target="_blank" rel="noopener" hidden><span aria-hidden="true">▶</span> Hear it on xeno-canto</a>
+      <div id="sp-sound" class="sound-card" hidden>
+        <button id="snd-play" class="snd-play" type="button" aria-label="Play recording"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5.5v13l11-6.5z"/><path class="i-pause" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg></button>
+        <div class="snd-main">
+          <div class="snd-top"><span id="snd-kind" class="snd-kind">Hear this bird</span><span id="snd-time" class="snd-time"></span></div>
+          <input id="snd-bar" class="snd-bar" type="range" min="0" max="1000" value="0" aria-label="Position in recording">
+          <p class="snd-credit"><span id="snd-by"></span> <a id="snd-lic" target="_blank" rel="noopener"></a><button id="snd-next" class="snd-next" type="button" hidden>Another recording ›</button></p>
+        </div>
+        <audio id="snd-audio" preload="none"></audio>
+      </div>
       <p id="sp-info" class="hint"></p>
     </div>
     <div class="sheet">
@@ -372,7 +381,7 @@
     </div>
     <button id="replay-intro" class="link-button" type="button">Show the intro again</button>
     <details class="credits"><summary>Photo credits</summary><ul id="credits-list"></ul><p class="hint small" id="sil-credits"></p><p class="hint small">Bird ID runs on your phone using Google's AIY Birds V1 model and MediaPipe (both Apache 2.0).</p></details>
-    <p class="hint center small build">Fieldex · build 72</p>
+    <p class="hint center small build">Fieldex · build 73</p>
   </section>
 <div id="nb-sheet" class="dx-sheet nb-sheet" hidden>
       <form id="new-binder" class="dx-panel nb-panel" role="dialog" aria-label="New binder">

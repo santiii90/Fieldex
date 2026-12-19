@@ -75,6 +75,7 @@ async function numbered() {
 
 // ---------- navigation ----------
 function show(view, remember = true) {
+  if (view !== 'species') stopSound();
   const current = VIEWS.find((v) => !$('view-' + v).hidden);
   if (remember && current && current !== view) history.push(current);
   for (const v of VIEWS) $('view-' + v).hidden = v !== view;
@@ -1322,6 +1323,7 @@ async function renderSpecies() {
     (s.sexes ? ` Males and females look different: male ${cards.some((c) => c.sex === 'male') ? '✓' : 'not yet'}, female ${cards.some((c) => c.sex === 'female') ? '✓' : 'not yet'}.` : '') +
     (s.sensitive ? ' Protected species: locations show only a general area.' : '');
   $('sp-hear').href = `https://xeno-canto.org/explore?query=${encodeURIComponent(s.sci)}`;
+  loadSound(s);
   const looks = (LOOKALIKES[s.id] || []).filter((l) => byId[l.id]);
   $('sp-look-box').hidden = !looks.length;
   $('sp-look').replaceChildren(...looks.map((l) => {
@@ -1877,3 +1879,130 @@ $('credits-list').replaceChildren(...Object.entries(FAMILY_PHOTO).map(([g, c]) =
   const pd = SIL_CREDITS.length - cc.length;
   $('sil-credits').textContent = `Bird silhouettes from PhyloPic (phylopic.org). CC BY 3.0/4.0: ${cc.join('; ')}. Public domain: ${pd} more artists.`;
 }
+
+// Bird sounds, played inside the app. The phone asks Wikimedia Commons for free-licence
+// recordings of the species (mostly xeno-canto recordists' uploads), keeps the best three,
+// and streams them as MP3 (plays on iPhone and Android). Each shows its recordist and licence.
+// Results are remembered on the phone for 30 days, so each bird is looked up once.
+const snd = { list: [], i: 0, id: null };
+const sndAudio = $('snd-audio');
+const mmss = (t) => (isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '0:00');
+const stripTags = (h) => (new DOMParser().parseFromString(h || '', 'text/html').body.textContent || '').replace(/\s+/g, ' ').trim(); // DOMParser: never runs or loads anything
+function stopSound() { if (!sndAudio.paused) sndAudio.pause(); }
+function soundKind(t) {
+  const m = /type:\s*([a-z ,-]+)/i.exec(t);
+  const k = (m ? m[1] : t).toLowerCase();
+  return /song/.test(k) ? 'song' : /call/.test(k) ? 'call' : '';
+}
+function pickSounds(pages, sci) {
+  const genus = sci.split(' ')[0].toLowerCase();
+  const items = [];
+  for (const p of pages) {
+    const v = (p.videoinfo || [])[0];
+    if (!v) continue;
+    const m = v.extmetadata || {};
+    const lic = (m.LicenseShortName && m.LicenseShortName.value) || '';
+    if (!lic || /\b(nc|nd)\b/i.test(lic.replace(/-/g, ' '))) continue; // only licences that allow use in an app
+    const u = v.mime === 'audio/mpeg' ? v.url : ((v.derivatives || []).find((x) => /^audio\/mpeg/.test(x.type)) || {}).src;
+    const by = stripTags(m.Artist && m.Artist.value).slice(0, 60);
+    if (!u || !by) continue;
+    const desc = stripTags(m.ImageDescription && m.ImageDescription.value);
+    if (!(p.title + ' ' + desc).toLowerCase().includes(genus)) continue;
+    const xc = (/XC ?(\d{3,7})/.exec(p.title) || [])[1] || '';
+    const d = Math.round(v.duration || 0);
+    const k = soundKind(p.title + ' ' + desc);
+    const score = (d >= 8 && d <= 75 ? 3 : d > 4 && d <= 150 ? 1 : -3) + (k === 'song' ? 2 : 0) + (xc ? 1 : 0);
+    items.push({ u: u.split('?')[0], d, k, by, l: lic, p: v.descriptionurl, xc, score, key: xc || p.title });
+  }
+  items.sort((a, b) => b.score - a.score);
+  const seen = new Set();
+  return items.filter((x) => !seen.has(x.key) && seen.add(x.key)).slice(0, 3).map(({ score, key, ...r }) => r);
+}
+async function fetchSounds(s) {
+  const key = 'fieldex-snd-' + s.id;
+  try { const c = JSON.parse(localStorage.getItem(key)); if (c && Date.now() - c.at < (c.list.length ? 30 : 1) * 864e5) return c.list; } catch {}
+  const ask = async (gen) => {
+    const q = new URLSearchParams({ action: 'query', ...gen, prop: 'videoinfo', viprop: 'url|mime|derivatives|extmetadata',
+      viextmetadatafilter: 'LicenseShortName|Artist|ImageDescription', format: 'json', origin: '*' });
+    const data = await (await fetch('https://commons.wikimedia.org/w/api.php?' + q)).json();
+    if (data.error) throw new Error(data.error.code);
+    return Object.values((data.query && data.query.pages) || {});
+  };
+  let pages;
+  try { pages = await ask({ generator: 'search', gsrnamespace: '6', gsrsearch: `filetype:audio "${s.sci}"`, gsrlimit: '25' }); }
+  catch { // search busy: fall back to the species' sound folders on Commons
+    const cat = (c) => ask({ generator: 'categorymembers', gcmtitle: c, gcmtype: 'file', gcmlimit: '40' });
+    pages = [...await cat(`Category:${s.sci} (audio files)`), ...await cat(`Category:Audio files of ${s.sci}`)];
+  }
+  const list = pickSounds(pages, s.sci);
+  try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), list })); } catch {}
+  return list;
+}
+function setRecording(i) {
+  const r = snd.list[i];
+  snd.i = i;
+  stopSound();
+  sndAudio.src = r.u;
+  $('snd-kind').textContent = r.k === 'call' ? 'Hear its call' : r.k === 'song' ? 'Hear its song' : 'Hear this bird';
+  $('snd-time').textContent = r.d ? mmss(r.d) : '';
+  $('snd-bar').value = 0;
+  $('snd-bar').disabled = false;
+  $('snd-play').disabled = false;
+  $('snd-by').textContent = `Recording: ${r.by}${r.xc ? ` (xeno-canto XC${r.xc})` : ''},`;
+  $('snd-lic').textContent = r.l;
+  $('snd-lic').href = r.p;
+  $('snd-next').hidden = snd.list.length < 2;
+  $('snd-play').classList.remove('playing', 'loading');
+}
+async function loadSound(s) {
+  if (snd.id === s.id) return;
+  snd.id = s.id;
+  snd.list = [];
+  stopSound();
+  sndAudio.removeAttribute('src');
+  // While looking: show the player, waiting.
+  $('sp-sound').hidden = false;
+  $('sp-hear').hidden = true;
+  $('snd-kind').textContent = 'Hear this bird';
+  $('snd-time').textContent = '';
+  $('snd-by').textContent = 'Finding a recording…';
+  $('snd-lic').textContent = '';
+  $('snd-next').hidden = true;
+  $('snd-bar').value = 0;
+  $('snd-bar').disabled = true;
+  $('snd-play').disabled = true;
+  $('snd-play').classList.add('loading');
+  let list = [];
+  let failed = false;
+  try { list = await fetchSounds(s); } catch { failed = true; }
+  if (snd.id !== s.id) return;
+  if (failed) snd.id = null; // try again next time the page opens // moved on to another bird meanwhile
+  snd.list = list;
+  $('snd-play').classList.remove('loading');
+  if (list.length) setRecording(0);
+  else { $('sp-sound').hidden = true; $('sp-hear').hidden = false; } // none free to play here: offer xeno-canto instead
+}
+$('snd-play').addEventListener('click', () => {
+  if (sndAudio.paused) {
+    $('snd-play').classList.add('loading');
+    sndAudio.play().catch(() => { $('snd-play').classList.remove('loading'); toastSound(); });
+  } else sndAudio.pause();
+});
+function toastSound() { $('snd-time').textContent = navigator.onLine ? "Couldn't play" : 'Needs signal'; }
+$('snd-next').addEventListener('click', () => { setRecording((snd.i + 1) % snd.list.length); sndAudio.play().catch(toastSound); $('snd-play').classList.add('loading'); });
+sndAudio.addEventListener('playing', () => { $('snd-play').classList.add('playing'); $('snd-play').classList.remove('loading'); $('snd-play').setAttribute('aria-label', 'Pause recording'); });
+sndAudio.addEventListener('pause', () => { $('snd-play').classList.remove('playing', 'loading'); $('snd-play').setAttribute('aria-label', 'Play recording'); });
+sndAudio.addEventListener('ended', () => { $('snd-bar').value = 0; });
+sndAudio.addEventListener('error', () => { $('snd-play').classList.remove('playing', 'loading'); if (sndAudio.getAttribute('src')) toastSound(); });
+sndAudio.addEventListener('timeupdate', () => {
+  const d = sndAudio.duration;
+  if (!isFinite(d) || !d) return;
+  if (!snd.dragging) $('snd-bar').value = Math.round((sndAudio.currentTime / d) * 1000);
+  $('snd-time').textContent = `${mmss(sndAudio.currentTime)} / ${mmss(d)}`;
+});
+$('snd-bar').addEventListener('input', () => { snd.dragging = true; });
+$('snd-bar').addEventListener('change', () => {
+  snd.dragging = false;
+  const d = sndAudio.duration;
+  if (isFinite(d) && d) sndAudio.currentTime = ($('snd-bar').value / 1000) * d;
+});
