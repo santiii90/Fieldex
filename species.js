@@ -281,6 +281,25 @@ for (const [after, sp] of NC_NEW) {
   const m = Object.fromEntries(MASTER.map((x) => [x.id, x]));
   for (const [id, [tier, when, where]] of Object.entries(NC)) if (m[id]) m[id].nc = { tier, when, where };
 }
+// Birds first added for North Carolina that Florida's book has too (checked against the
+// checklist in Santi's Florida field guide).
+{
+  const FL_ALSO = {
+    purfin: ['rare', 'Winter, some years', 'Feeders and woods in north Florida and the Panhandle, mainly in winters when many come south.']
+  };
+  for (const [id, [tier, when, where]] of Object.entries(FL_ALSO)) {
+    const s = MASTER.find((x) => x.id === id);
+    if (s) s.fl = { tier, when, where };
+  }
+}
+// Hard-to-find birds that aren't in Santi's Florida field guide, left out of Florida's book
+// (2026-12-19). Birds North Carolina's book also has stay there.
+{
+  const FL_DROP = ['fuwhdu', 'snogoo', 'antnig', 'kinrai', 'lobcur', 'amewoo', 'brnnod', 'sooter', 'brnboo',
+    'amebit', 'brwhaw', 'swahaw', 'sctfly', 'gockin', 'swathr', 'daejun', 'bacspa'];
+  for (const s of MASTER) if (FL_DROP.includes(s.id)) delete s.fl;
+  for (let i = MASTER.length - 1; i >= 0; i--) if (!MASTER[i].fl && !MASTER[i].nc) MASTER.splice(i, 1);
+}
 {
   const starts = Object.fromEntries(GROUP_STARTS);
   let g = '';
