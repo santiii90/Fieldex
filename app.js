@@ -146,7 +146,7 @@ $('binder-toggle').addEventListener('click', () => {
 $('seg-binders').addEventListener('click', async () => { await renderBinders(); setPane('binders'); });
 
 // ---------- adding a photo: choose, check, crop, name, keep, reveal ----------
-const steps = ['crop', 'pick', 'sex', 'dupe'];
+const steps = ['place', 'crop', 'pick', 'sex', 'dupe'];
 function step(name) {
   for (const s of steps) $(s).hidden = s !== name;
   // Once a photo is on its way to becoming a card, the "Spotted a bird?" panel steps aside.
@@ -203,14 +203,20 @@ async function handlePhoto(file, source) {
   $('add-error').hidden = true;
   if (!file) return;
   $('add-status').hidden = false;
-  try { await readPhoto(file, source); } catch (e) {
-    console.warn('Photo could not be read', e);
-    fail('Fieldex couldn\'t open this photo.', [
-      /hei[cf]/i.test(file.type + file.name) ? 'This looks like a HEIC photo, which this browser can\'t open. On a Mac, open it in Photos and use File › Export › Export 1 Photo as JPEG (keep "Location" ticked), then upload that.' : 'Try the original photo from your camera roll, saved as a JPEG.',
-      takePhotoInstead
-    ]);
-  } finally { $('add-status').hidden = true; $('camera').value = ''; $('upload').value = ''; }
+  try { await readPhoto(file, source); } catch (e) { cantOpen(file, e); }
+  finally { $('add-status').hidden = true; $('camera').value = ''; $('upload').value = ''; }
 }
+
+function cantOpen(file, e) {
+  console.warn('Photo could not be read', e);
+  fail('Fieldex couldn\'t open this photo.', [
+    /hei[cf]/i.test(file.type + file.name) ? 'This looks like a HEIC photo, which this browser can\'t open. On a Mac, open it in Photos and use File › Export › Export 1 Photo as JPEG (keep "Location" ticked), then upload that.' : 'Try the original photo from your camera roll, saved as a JPEG.',
+    takePhotoInstead
+  ]);
+}
+
+// Android removes the location from photos picked on a website, whatever the phone's settings are.
+const isAndroid = /Android/i.test(navigator.userAgent);
 
 async function readPhoto(file, source) {
   let takenAt, lat, lon;
@@ -229,7 +235,8 @@ async function readPhoto(file, source) {
     }
   } else {
     if (/hei[cf]/i.test(file.type + file.name)) throw new Error('heic');
-    const info = readExif(await file.arrayBuffer());
+    const bytes = await file.arrayBuffer();
+    const info = readExif(bytes);
     if (!info.date && info.lat == null) {
       return fail('This photo has no saved date or location, so it can\'t become a card.', [
         'Pick the original photo from your camera roll, not a screenshot, a download or a photo sent in a chat. Those lose their details.',
@@ -238,7 +245,7 @@ async function readPhoto(file, source) {
         takePhotoInstead
       ]);
     }
-    if (info.lat == null) {
+    if (info.lat == null && !isAndroid) {
       return fail('This photo has a date but no saved location, so Fieldex can\'t confirm where it was taken.', [
         'Your camera\'s location setting may have been off. On iPhone: Settings › Privacy & Security › Location Services › Camera › While Using.',
         'Some phones remove location when a photo is shared. Choose the original from your photos.',
@@ -255,20 +262,45 @@ async function readPhoto(file, source) {
       return fail('This photo\'s saved date is in the future, so it can\'t be used.', ['Check the date and time on the camera that took it.']);
     }
     takenAt = info.date; lat = info.lat; lon = info.lon;
+    if (lat == null) {
+      // Ask for the state instead. Keep a copy of the photo, since the picker's file may stop being readable.
+      pending = { file: new Blob([bytes], { type: file.type || 'image/jpeg' }), name: file.name, takenAt: takenAt.getTime(), lat: null, lon: null, source };
+      return step('place');
+    }
   }
 
   // Which state's book this catch goes in. Without a location (the test version in Claude), the open book.
   let state = currentBook;
   if (lat != null) {
     state = inFlorida(lat, lon) ? 'FL' : inNorthCarolina(lat, lon) ? 'NC' : null;
-    if (!state) return fail('This photo was taken outside Florida and North Carolina.', ['Fieldex has field guides for Florida and North Carolina so far. More states are coming.']);
+    if (!state) return failOutside();
   }
+  pending = { file, takenAt: takenAt.getTime(), lat, lon, source, state };
+  await beginCard();
+}
+
+function failOutside() {
+  fail('This photo was taken outside Florida and North Carolina.', ['Fieldex has field guides for Florida and North Carolina so far. More states are coming.']);
+}
+
+// The photo's date and state are known: open the right book and crop.
+async function beginCard() {
+  const { file, takenAt, source, state } = pending;
   if (state !== currentBook) setBook(state);
   $('search').placeholder = `Search ${BOOKS[state]} birds`;
 
-  pending = { file, takenAt: takenAt.getTime(), lat, lon, source, state };
   await startCrop(file);
   $('photo-info').textContent = `Taken ${formatDate(takenAt)} in ${BOOKS[state]} · ${source === 'camera' ? 'with the Fieldex camera' : 'uploaded from your photos'}`;
+}
+
+for (const b of document.querySelectorAll('#place [data-state]')) {
+  b.addEventListener('click', async () => {
+    if (!pending) return;
+    if (!b.dataset.state) return failOutside();
+    pending.state = b.dataset.state;
+    const { file, name } = pending;
+    try { await beginCard(); } catch (e) { cantOpen({ type: file.type, name }, e); }
+  });
 }
 
 $('camera').addEventListener('change', (e) => { if (e.target.files[0]) fx.shutter(); handlePhoto(e.target.files[0], 'camera'); });
@@ -638,7 +670,7 @@ $('bd-sheet').addEventListener('click', (e) => { if (e.target === $('bd-sheet'))
 // ---------- drawing a card ----------
 function placeText(card, species) {
   if (card.placeName) return card.placeName;
-  if (card.lat == null) return 'Location not saved';
+  if (card.lat == null) return BOOKS[card.state] || 'Location not saved';
   if (species.sensitive) {
     const p = generalArea(card.lat, card.lon);
     return `Around ${p.lat.toFixed(2)}, ${p.lon.toFixed(2)} (general area)`;
